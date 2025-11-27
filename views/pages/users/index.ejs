@@ -1,0 +1,330 @@
+<div class="card-header border-bottom">
+  <h5 class="card-header">Bảng Dự Án</h5>
+</div>
+<br />
+<!-- Button Thêm mới -->
+<div class="d-flex justify-content-start mb-3">
+  <% if(user.role == 0){ %>
+  <button class="btn btn-secondary add-new btn-primary" onclick="openAddUser()">
+    <span
+      ><i class="bx bx-plus bx-sm me-0 me-sm-2"></i
+      ><span class="d-none d-sm-inline-block">Thêm Mới Người Dùng</span></span
+    >
+  </button>
+  <% } %>
+</div>
+
+<div class="table-responsive text-nowrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Người dùng</th>
+        <th>Số điện thoại</th>
+        <th>Quyền hạn</th>
+        <th>Trạng Thái</th>
+        <th>Hành Động</th>
+      </tr>
+    </thead>
+    <tbody class="table-border-bottom-0">
+      <% let index = pagination.startCount; %>
+      <% users.forEach((item) => {%>
+      <tr>
+        <td><%= index++ %></td>
+        <td>
+          <div
+            class="d-flex justify-content-start align-items-center user-name"
+          >
+            <div class="avatar-wrapper">
+              <div class="avatar avatar-sm me-4">
+                <span class="avatar-initial rounded-circle bg-label-<%= index % 2 == 0 ? 'warning' : 'danger' %>"
+                  ><%= item.name[0] %></span
+                >
+              </div>
+            </div>
+            <div class="d-flex flex-column">
+              <a
+                href="app-user-view-account.html"
+                class="text-heading text-truncate"
+                ><span class="fw-medium"><%= item.name %></span></a
+              ><small><%= item.email %></small>
+            </div>
+          </div>
+        </td>
+        <td>
+          <span class="text-muted"><%= item.phone || 'Trống' %></span>
+        </td>
+        <td>
+          <% if (item.role == 0) { %>
+          <span class="badge bg-label-danger me-1">Dev</span>
+          <% }else if (item.role == 1) { %>
+          <span class="badge bg-label-warning me-1">Admin</span>
+          <% }else{ %>
+          <span class="badge bg-label-success me-1">Người Dùng</span>
+          <% } %>
+        </td>
+
+        <td>
+          <% if (item.ban) { %>
+          <span class="badge bg-label-danger me-1">Khóa</span>
+          <% }else{ %>
+          <span class="badge bg-label-primary me-1">Hoạt động</span>
+          <% } %>
+        </td>
+        <td>
+          <div class="d-flex align-items-center">
+            <!-- Form ẩn để khóa tài khoản -->
+            <form
+              id="lockUserForm_<%= item._id %>"
+              method="post"
+              action="<%= baseUrl %>/users/update/<%= item._id %>"
+            >
+              <input
+                type="hidden"
+                name="ban"
+                id="username"
+                value="<%= item.ban %>"
+              />
+            </form>
+
+            <form
+              id="delUserForm_<%= item._id %>"
+              method="post"
+              action="<%= baseUrl %>/users/destroy/"
+            >
+              <input
+                type="hidden"
+                name="id"
+                id="username"
+                value="<%= item._id %>"
+              />
+            </form>
+            <div class="dropdown">
+              <button
+                type="button"
+                class="btn p-0 dropdown-toggle hide-arrow"
+                data-bs-toggle="dropdown"
+                aria-expanded="false"
+              >
+                <i class="bx bx-dots-vertical-rounded"></i>
+              </button>
+              <% if(user.role == 0){ %>
+              <div class="dropdown-menu" style="">
+                <a
+                  class="dropdown-item"
+                  href="javascript:void(0);"
+                  onclick="openEditUserModal('<%= item._id %>');"
+                >
+                  <i class="bx bx-edit-alt me-1"></i> Chỉnh Sửa
+                </a>
+                <a
+                  class="dropdown-item"
+                  href="javascript:void(0);"
+                  onclick="confirmLockUser('<%= item.name %>', '<%= item._id %>');"
+                >
+                  <% if (!item.ban) { %>
+                  <i class="bx bx-lock me-1"></i> Khóa Tài Khoản <% }else{ %>
+                  <i class="bx bx-lock-open me-1"></i> Mở Khóa <% } %>
+                </a>
+                <a
+                  class="dropdown-item"
+                  href="javascript:void(0);"
+                  onclick="delUser('<%= item.name %>', '<%= item._id %>');"
+                >
+                  <i class="bx bx-trash me-1"></i> Xóa tài khoản
+                </a>
+              </div>
+              <% } %>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+
+<%- include('../../layouts/_pagination') %>
+<!-- Offcanvas to add new user -->
+<div
+  class="offcanvas offcanvas-end"
+  tabindex="-1"
+  id="offcanvasAddUser"
+  aria-labelledby="offcanvasAddUserLabel"
+>
+
+  <div class="offcanvas-header border-bottom">
+    <h5 id="offcanvasAddUserLabel" class="offcanvas-title">Thêm Người Dùng</h5>
+    <button
+      type="button"
+      class="btn-close text-reset"
+      data-bs-dismiss="offcanvas"
+      aria-label="Đóng"
+    ></button>
+  </div>
+  <div class="offcanvas-body mx-0 flex-grow-0 p-6 h-100">
+    <form
+      class="add-new-user pt-0 fv-plugins-bootstrap5 fv-plugins-framework"
+      id="addNewUserForm"
+      method="post"
+      action="<%= baseUrl %>/users/create"
+      novalidate="novalidate"
+    >
+      <div class="mb-6 fv-plugins-icon-container">
+        <label class="form-label" for="add-user-fullname">Họ Tên</label>
+        <input
+          type="text"
+          class="form-control"
+          id="name"
+          placeholder="Nguyễn Văn A"
+          name="name"
+          aria-label="Nguyễn Văn A"
+          required
+        />
+        <div
+          class="fv-plugins-message-container fv-plugins-message-container--enabled invalid-feedback"
+        ></div>
+      </div>
+      <div class="mb-6 fv-plugins-icon-container">
+        <label class="form-label" for="add-user-email">Email</label>
+        <input
+          type="email"
+          id="email"
+          class="form-control"
+          placeholder="nguyenvana@example.com"
+          aria-label="nguyenvana@example.com"
+          name="email"
+          required
+        />
+        <div
+          class="fv-plugins-message-container fv-plugins-message-container--enabled invalid-feedback"
+        ></div>
+      </div>
+      <div class="mb-6">
+        <label class="form-label" for="add-user-contact">Liên Hệ</label>
+        <input
+          type="tel"
+          id="phone"
+          class="form-control phone-mask"
+          placeholder="+84 (123) 456-789"
+          aria-label="Liên Hệ"
+          name="phone"
+          pattern="[0-9]{10}"
+          required
+        />
+      </div>
+      <div class="mb-6">
+        <label class="form-label" for="add-user-contact">Mật khẩu mới</label>
+        <input
+          type="password"
+          id="password"
+          class="form-control phone-mask"
+          placeholder=""
+          aria-label="Mật khẩu"
+          name="password"
+          required
+        />
+      </div>
+      <div class="mb-6">
+        <label class="form-label" for="user-role">Vai Trò Người Dùng</label>
+        <select id="role" name="role" class="form-select">
+          <option value="0">Dev</option>
+          <option value="1">Admin</option>
+          <option value="2">Người Dùng</option>
+        </select>
+      </div>
+      <div class="mb-6" id="apikey"></div>
+      <button type="submit" class="btn btn-primary me-3 data-submit">
+        Gửi
+      </button>
+      <button
+        type="reset"
+        class="btn btn-label-danger"
+        data-bs-dismiss="offcanvas"
+      >
+        Hủy
+      </button>
+      <input type="hidden" />
+    </form>
+  </div>
+</div>
+<!-- <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/js/bootstrap.bundle.min.js"></script> -->
+
+<script>
+  function confirmLockUser(username, id) {
+    // Hiển thị hộp thoại xác nhận
+    if (
+      confirm(
+        `Bạn có chắc chắn muốn thay đổi trạng thái tài khoản của ${username} không?`
+      )
+    ) {
+      document.getElementById(`lockUserForm_${id}`).submit(); // Gửi form
+    }
+  }
+
+  function delUser(username, id) {
+    // Hiển thị hộp thoại xác nhận
+    if (confirm(`Bạn có chắc chắn muốn xóa tài khoản của ${username} không?`)) {
+      document.getElementById(`delUserForm_${id}`).submit(); // Gửi form
+    }
+  }
+
+  // Hàm mở form thêm mới người dùng
+  function openAddUser() {
+    // Thay đổi tiêu đề của Offcanvas
+    document.getElementById("offcanvasAddUserLabel").innerText =
+      "Thêm Mới Người Dùng";
+    document.getElementById("addNewUserForm").action =
+      "<%= baseUrl %>/users/create";
+    // Xóa các trường dữ liệu trong form
+    document.getElementById("addNewUserForm").reset();
+
+    // Ẩn trường API Key nếu có
+    document.getElementById("apikey").innerHTML = "";
+
+    // Hiển thị Offcanvas
+    var addUserModal = new bootstrap.Offcanvas(
+      document.getElementById("offcanvasAddUser")
+    );
+    addUserModal.show();
+  }
+
+  // Hàm mở form chỉnh sửa người dùng
+  function openEditUserModal(id) {
+    // Thay đổi tiêu đề của Offcanvas
+    document.getElementById("offcanvasAddUserLabel").innerText =
+      "Chỉnh Sửa Người Dùng";
+    document.getElementById("addNewUserForm").action =
+      "<%= baseUrl %>/users/update/" + id;
+
+    // Gửi yêu cầu AJAX để lấy dữ liệu người dùng từ server
+    $.ajax({
+      url: "<%= baseUrl %>/users/edit/" + id, // URL đến API lấy dữ liệu người dùng
+      method: "GET",
+      success: function (response) {
+        // Điền dữ liệu vào form
+        document.getElementById("name").value = response.name;
+        document.getElementById("email").value = response.email;
+        document.getElementById("phone").value = response.phone;
+        document.getElementById("password").value = response.password; // Không hiển thị mật khẩu thật
+        document.getElementById("role").value = response.role;
+
+        // Thêm trường API Key nếu cần
+        document.getElementById("apikey").innerHTML = `
+          <label class="form-label" for="add-user-apikey">API KEY</label>
+          <input type="text" id="apikey-input" class="form-control" placeholder="API Key" name="apikey" value="${response.apikey}" required/>
+        `;
+
+        // Hiển thị Offcanvas
+        var editUserModal = new bootstrap.Offcanvas(
+          document.getElementById("offcanvasAddUser")
+        );
+        editUserModal.show();
+      },
+      error: function (xhr, status, error) {
+        alert("Lỗi: " + xhr.responseJSON.message);
+      },
+    });
+  }
+</script>

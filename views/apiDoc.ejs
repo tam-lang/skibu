@@ -1,0 +1,523 @@
+<html>
+  <head>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      .active {
+        background-color: #2d3748; /* Màu nền nổi bật */
+        border-left: 4px solid #63b3ed; /* Đường viền trái nổi bật */
+      }
+    </style>
+    <style>
+      #sidebar {
+        max-height: 800px; /* Chiều cao tối đa của thanh menu */
+        overflow-y: auto; /* Hiện thanh cuộn dọc khi nội dung vượt quá chiều cao */
+        background-color: #1f2937; /* Màu nền của sidebar */
+        border-radius: 5px; /* Bo góc */
+        padding: 10px; /* Padding cho nội dung */
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3); /* Đổ bóng cho sidebar */
+      }
+
+      #sidebar::-webkit-scrollbar {
+        width: 8px; /* Chiều rộng thanh cuộn */
+      }
+
+      #sidebar::-webkit-scrollbar-track {
+        background: #2d3748; /* Màu nền của track thanh cuộn */
+        border-radius: 5px; /* Bo góc track thanh cuộn */
+      }
+
+      #sidebar::-webkit-scrollbar-thumb {
+        background: #4a5568; /* Màu của thanh cuộn */
+        border-radius: 5px; /* Bo góc thanh cuộn */
+      }
+
+      #sidebar::-webkit-scrollbar-thumb:hover {
+        background: #718096; /* Màu khi hover vào thanh cuộn */
+      }
+    </style>
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #0f172a;
+        color: #e2e8f0;
+      }
+
+      .submenu {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.3s ease-out;
+      }
+
+      .submenu.open {
+        max-height: 500px; /* Adjust as needed */
+        transition: max-height 0.5s ease-in;
+      }
+
+      .rotate-90 {
+        transform: rotate(90deg);
+      }
+
+      .rotate-0 {
+        transform: rotate(0deg);
+      }
+
+      .json-pretty {
+        white-space: pre-wrap;
+        word-wrap: break-word;
+      }
+
+      .json-key {
+        color: #a6e22e;
+      }
+
+      .json-string {
+        color: #e6db74;
+      }
+
+      .json-number {
+        color: #ae81ff;
+      }
+
+      .json-boolean {
+        color: #66d9ef;
+      }
+
+      .json-null {
+        color: #f92672;
+      }
+
+      .json-pretty {
+        white-space: pre-wrap; /* Giữ định dạng JSON */
+        word-wrap: break-word; /* Ngắt dòng cho các chuỗi dài */
+      }
+
+      .code-keyword {
+        color: #569cd6;
+      }
+
+      .code-string {
+        color: #d69d85;
+      }
+
+      .code-variable {
+        color: #9cdcfe;
+      }
+
+      .code-function {
+        color: #dcdcaa;
+      }
+
+      .code-comment {
+        color: #6a9955;
+      }
+    </style>
+    <script>
+      let key = localStorage.getItem("savedKey") || "HUNGDEV_1234567890";
+
+      function toggleSubmenu(id, iconId) {
+        const submenu = document.getElementById(id);
+        const icon = document.getElementById(iconId);
+        submenu.classList.toggle("open");
+        icon.classList.toggle("rotate-90");
+        icon.classList.toggle("rotate-0");
+      }
+
+      function loadContent(title, url, method, des, params) {
+        localStorage.setItem("checkTitle", title);
+        document.getElementById("content-title").innerText = title;
+        document.getElementById("content-url").innerText = url;
+        document.getElementById("content-url").href = url;
+        document.getElementById("content-method").innerText = method;
+        document.getElementById("content-method").className =
+          method === "POST"
+            ? "bg-red-500 text-white px-2 py-1 rounded"
+            : "bg-green-500 text-white px-2 py-1 rounded";
+        document.getElementById("api-function").innerHTML = des;
+        document.getElementById("query-params").innerHTML = params
+          .map(
+            (param) => `
+                <div class="border border-gray-700 p-4 rounded mb-4">
+                    <div class="flex justify-between mb-2">
+                        <div>
+                            <span class="text-gray-400">${param.name}</span>
+                            <span class="text-gray-500 ml-2">${
+                              param.type
+                            }</span>
+                        </div>
+                        <span class="text-orange-500">${
+                          param.required ? "required" : ""
+                        }</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <div>
+                            <span class="text-gray-400">Example:</span>
+                            <input type="text" class="ml-2 p-2 bg-gray-800 text-gray-300 rounded border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" value="${
+                              param.name == "apikey" ? key : param.example
+                            }" />
+                        </div>
+                    </div>
+                </div>
+            `
+          )
+          .join("");
+
+        const queryObject = params
+          .map((param) => {
+            if (param.name !== "apikey") {
+              return `${param.name}: '${param.example}'`;
+            }
+          })
+          .filter((param) => param !== undefined) // Lọc bỏ undefined
+          .join(", ");
+
+        let demoCode;
+
+        if (method === "GET") {
+          const queryString = params
+            .map(
+              (param) =>
+                `${param.name}=${param.name === "apikey" ? key : param.example}`
+            )
+            .join("&");
+          const fullUrl = queryString ? `${url}?${queryString}` : url;
+
+          demoCode = `
+<span class="code-keyword">fetch</span>(<span class="code-string">'${fullUrl}'</span>, {
+    <span class="code-keyword">method</span>: <span class="code-string">'${method}'</span>,
+})
+.<span class="code-function">then</span>(<span class="code-variable">response</span> => <span class="code-variable">response</span>.<span class="code-function">json</span>())
+.<span class="code-function">then</span>(<span class="code-variable">data</span> => <span class="code-function">console</span>.<span class="code-function">log</span>(<span class="code-variable">data</span>))
+.<span class="code-function">catch</span>(<span class="code-variable">error</span> => <span class="code-function">console</span>.<span class="code-function">error</span>(<span class="code-string">'Error:'</span>, <span class="code-variable">error</span>));
+    `;
+        } else if (method === "POST") {
+          demoCode = `
+<span class="code-keyword">fetch</span>(<span class="code-string">'${url}?apikey=${key}'</span>, {
+    <span class="code-keyword">method</span>: <span class="code-string">'${method}'</span>,
+    <span class="code-keyword">body</span>: <span class="code-keyword">JSON</span>.<span class="code-function">stringify</span>({ ${syntaxHighlight(
+      queryObject
+    )} })
+})
+.<span class="code-function">then</span>(<span class="code-variable">response</span> => <span class="code-variable">response</span>.<span class="code-function">json</span>())
+.<span class="code-function">then</span>(<span class="code-variable">data</span> => <span class="code-function">console</span>.<span class="code-function">log</span>(<span class="code-variable">data</span>))
+.<span class="code-function">catch</span>(<span class="code-variable">error</span> => <span class="code-function">console</span>.<span class="code-function">error</span>(<span class="code-string">'Error:'</span>, <span class="code-variable">error</span>));
+    `;
+        }
+
+        document.getElementById("demo-code").innerHTML = demoCode;
+      }
+
+      function getParams() {
+        const params = [];
+
+        // Lấy tất cả các thẻ `div` có chứa params
+        const paramDivs = document.querySelectorAll("#query-params > div");
+
+        // Duyệt qua từng `div` để lấy tên và giá trị của param
+        paramDivs.forEach((div) => {
+          const name = div.querySelector("span.text-gray-400").innerText; // Lấy tên param
+          const value = div.querySelector("input").value; // Lấy giá trị param
+
+          // Kiểm tra xem có chứa chữ "required" trong thẻ span không
+          const requiredText = div.querySelector("span.text-orange-500");
+          if (requiredText && !requiredText.innerText.includes("required")) {
+            return; // Bỏ qua nếu có chữ "required"
+          }
+
+          // Đẩy vào mảng params nếu không phải là required
+          params.push({ name, value });
+        });
+
+        return params;
+      }
+
+      function syntaxHighlight(json) {
+        if (typeof json != "string") {
+          json = JSON.stringify(json, undefined, 2); // Định dạng JSON với thụt lề 2 spaces
+        }
+        json = json
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;") // Corrected: removed space
+          .replace(/>/g, "&gt;");
+
+        return json.replace(
+          /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|\b-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?\b)/g,
+          function (match) {
+            let cls = "json-number";
+            if (/^"/.test(match)) {
+              if (/:$/.test(match)) {
+                cls = "json-key"; // Key của object
+              } else {
+                cls = "json-string"; // Chuỗi trong JSON
+              }
+            } else if (/true|false/.test(match)) {
+              cls = "json-boolean"; // Boolean
+            } else if (/null/.test(match)) {
+              cls = "json-null"; // null
+            }
+            return '<span class="' + cls + '">' + match + "</span>";
+          }
+        );
+      }
+
+      async function tryItOut() {
+        // Thay đổi nút thành biểu tượng tải
+        const tryButton = document.getElementById("try-button");
+        tryButton.innerHTML =
+          '<i class="fas fa-spinner fa-spin"></i> Loading...';
+        tryButton.disabled = true;
+
+        // Lấy method và URL từ nội dung hiện tại
+        const method = document.getElementById("content-method").innerText;
+        const url = document.getElementById("content-url").innerText;
+
+        // Lấy các query params
+        const queryParams = getParams();
+
+        // Tạo object query params dưới dạng key-value để sử dụng
+        const queryObject = {};
+        let apiKey = null;
+
+        queryParams.forEach((param) => {
+          queryObject[param.name] = param.value;
+
+          // Kiểm tra nếu param có tên là 'apiKey'
+          if (param.name.toLowerCase() === "apikey") {
+            apiKey = param.value;
+            key = apiKey;
+            localStorage.setItem("savedKey", key);
+          }
+        });
+
+        // Gửi request dựa vào method
+        let response;
+
+        // Tạo headers object
+        const headers = {};
+
+        // Nếu có apiKey, thêm nó vào headers
+        if (apiKey) {
+          headers["apikey"] = apiKey;
+        }
+
+        if (method === "GET") {
+          // Xử lý query params cho GET request
+          const queryString = new URLSearchParams(queryObject).toString();
+          const fullUrl = queryString ? `${url}?${queryString}` : url;
+
+          response = await fetch(fullUrl, {
+            method: "GET",
+            headers: headers, // Thêm headers vào request
+          });
+        } else if (method === "POST") {
+          // Xử lý body cho POST request dưới dạng JSON
+          headers["Content-Type"] = "application/json"; // Thêm Content-Type cho POST request
+          response = await fetch(url, {
+            method: "POST",
+            headers: headers, // Thêm headers vào request
+            body: JSON.stringify(queryObject),
+          });
+        }
+
+        // Lấy dữ liệu JSON từ response
+        const jsonResponse = await response.json();
+
+        // Khôi phục nút
+        tryButton.innerHTML = "Try it out";
+        tryButton.disabled = false;
+
+        // Hiển thị dữ liệu trả về trong ô response
+        document.getElementById("response-container").innerHTML = `
+    <pre class="json-pretty text-gray-400">${syntaxHighlight(
+      jsonResponse
+    )}</pre>
+  `;
+      }
+    </script>
+  </head>
+  <body class="flex">
+    <!-- Sidebar -->
+    <div
+      class="w-1/5 bg-gray-900 p-4 resize-x overflow-auto"
+      style="min-width: 200px; max-width: 400px"
+    >
+      <div class="flex items-center mb-6">
+        <i class="fas fa-cube text-white text-2xl mr-2"></i>
+        <span class="text-white text-xl font-semibold">MyApi</span>
+      </div>
+      <nav>
+        <ul id="sidebar">
+          <% configs.forEach(item => { %>
+          <li class="mb-2">
+            <a
+              href="#"
+              class="flex items-center text-white text-sm p-2 rounded hover:bg-gray-700"
+              data-name="<%= item.name %>"
+              onclick="highlight(this); 
+                      loadContent('<%= item.name %>', window.location.origin + '<%= item.path %>', '<%= item.method.toUpperCase() %>', '<%= item.description %>', <%= JSON.stringify([{name: 'apikey', type: 'string', required: !global.escapes.includes(item.path), example: 'HUNGDEV_1234567890'}, ...item.usage]) %>)"
+            >
+
+              <span><%= item.name %></span>
+              <span
+                class="ml-auto <%= item.method.toLowerCase() === 'post' ? 'text-red-500' : 'text-green-500' %>"
+              >
+                <%= item.method.toUpperCase() %>
+              </span>
+            </a>
+          </li>
+          <% }); %>
+        </ul>
+      </nav>
+    </div>
+
+    <script>
+      function highlight(element) {
+        // Xóa lớp 'active' khỏi tất cả các mục
+        var items = document.querySelectorAll("#sidebar a");
+        items.forEach(function (item) {
+          item.classList.remove("active");
+        });
+        // Thêm lớp 'active' vào mục được chọn
+        element.classList.add("active");
+      }
+    </script>
+    <!-- Main Content -->
+    <div class="w-4/5 p-8">
+      <div class="flex items-center mb-6">
+        <span class="text-2xl text-white ml-4" id="content-title">4k</span>
+      </div>
+      <div class="flex items-center mb-6">
+        <span
+          id="content-method"
+          class="bg-green-500 text-white px-2 py-1 rounded"
+          >GET</span
+        >
+        <a
+          id="content-url"
+          href="http://www.hungdev.id.vn/ai/4k"
+          class="text-blue-400 ml-4"
+          >http://www.hungdev.id.vn/ai/4k</a
+        >
+        <button
+          id="try-button"
+          class="bg-purple-600 text-white px-4 py-2 rounded ml-4"
+          onclick="tryItOut()"
+        >
+          Try it out
+        </button>
+      </div>
+      <div class="mb-6">
+        <h2 class="text-xl text-white mb-4">Chức năng API</h2>
+        <p id="api-function" class="text-gray-400 mb-4">
+          Chức năng này cho phép bạn truy xuất thông tin 4k từ API.
+        </p>
+        <h2 class="text-xl text-white mb-4">Request</h2>
+        <div class="bg-gray-800 p-4 rounded-lg shadow-lg">
+          <h3 class="text-lg text-white mb-2 border-b border-gray-700 pb-2">
+            Query Params
+          </h3>
+          <div id="query-params">
+            <div class="border border-gray-700 p-4 rounded mb-4">
+              <div class="flex justify-between mb-2">
+                <div>
+                  <span class="text-gray-400">url</span>
+                  <span class="text-gray-500 ml-2">string</span>
+                </div>
+                <span class="text-orange-500">required</span>
+              </div>
+              <div class="flex justify-between">
+                <div>
+                  <span class="text-gray-400">Example:</span>
+                  <input
+                    type="text"
+                    class="ml-2 p-2 bg-gray-800 text-gray-300 rounded border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    value="https://example.com/image.jpg"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Demo Code Section -->
+      <div class="mb-6">
+        <h2 class="text-xl text-white mb-4">Demo Code</h2>
+        <div class="bg-gray-800 p-4 rounded-lg shadow-lg">
+          <pre id="demo-code" class="json-pretty text-gray-400">
+<code>
+<span class="code-keyword">fetch</span>(<span class="code-string">'http://www.hungdev.id.vn/ai/4k'</span>, {
+    <span class="code-keyword">method</span>: <span class="code-string">'GET'</span>,
+    <span class="code-keyword">headers</span>: {
+        <span class="code-string">'apikey'</span>: <span class="code-string">'HUNGDEV_1234567890'</span>
+    }
+})
+.<span class="code-function">then</span>(<span class="code-variable">response</span> => <span class="code-variable">response</span>.<span class="code-function">json</span>())
+.<span class="code-function">then</span>(<span class="code-variable">data</span> => <span class="code-function">console</span>.<span class="code-function">log</span>(<span class="code-variable">data</span>))
+.<span class="code-function">catch</span>(<span class="code-variable">error</span> => <span class="code-function">console</span>.<span class="code-function">error</span>(<span class="code-string">'Error:'</span>, <span class="code-variable">error</span>));
+</code>
+                </pre>
+        </div>
+      </div>
+      <div>
+        <h2 class="text-xl text-white mb-4">
+          Responses
+          <span class="text-gray-400 text-sm"
+            >(Lưu ý: Thử API chỉ lấy biến required)</span
+          >
+        </h2>
+        <div id="response-container" class="bg-gray-800 p-4 rounded">
+          <pre class="json-pretty text-gray-400">
+{ <span class="json-key">"success":</span> <span class="json-boolean">false</span>,<span class="json-key">"message":</span> <span class="json-string">"API key không hợp lệ!"</span>}
+                </pre>
+        </div>
+      </div>
+    </div>
+  </body>
+  <script>
+    const jsonString = '<%= JSON.stringify(configs) %>'; // Original JSON string
+    const decodedString = jsonString.replace(/&#34;/g, '"'); // Decode HTML entities
+
+    // Function to clean control characters
+    function cleanString(str) {
+        return str.replace(/[\u0000-\u001F\u007F-\u009F]/g, ''); // Remove control characters
+    }
+
+    // Clean the decoded string
+    const cleanedDecodedString = cleanString(decodedString);
+    const jsonData = JSON.parse(cleanedDecodedString); 
+
+    document.addEventListener("DOMContentLoaded", function () {
+      let item;
+      // Kiểm tra xem có tồn tại trong localStorage không
+      if (localStorage.getItem("checkTitle")) {
+          const title = localStorage.getItem("checkTitle");
+
+          // Tìm đối tượng trong configs có thuộc tính name khớp với title
+          item = jsonData.find((item) => item.name === title) || jsonData[0].name
+          const activeLink = document.querySelector(`#sidebar a[data-name="${item.name}"]`);
+          if (activeLink) {
+              highlight(activeLink); // Gọi hàm highlight với mục được chọn
+          }
+      } else {
+          console.log("Không có checkTitle trong localStorage.");
+      }
+      loadContent(
+        item.name,
+        window.location.origin + item.path,
+        item.method.toUpperCase(),
+        item.description,
+        [
+          { name: "apikey", type: "string", required: true, example: "12345" },
+          ...item.usage,
+        ]
+      );
+    });
+  </script>
+</html>

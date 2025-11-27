@@ -1,0 +1,174 @@
+<nav
+  class="layout-navbar container-xxl navbar navbar-expand-xl navbar-detached align-items-center bg-navbar-theme"
+  id="layout-navbar"
+>
+  <div
+    class="layout-menu-toggle navbar-nav align-items-xl-center me-4 me-xl-0 d-xl-none"
+  >
+    <a class="nav-item nav-link px-0 me-xl-6" href="javascript:void(0)">
+      <i class="bx bx-menu bx-md"></i>
+    </a>
+  </div>
+
+  <div class="navbar-nav-right d-flex align-items-center" id="navbar-collapse">
+    <!-- Search -->
+    <div class="navbar-nav align-items-center position-relative" style="width: 70%;">
+      <div class="nav-item d-flex align-items-center w-100">
+        <i class="bx bx-search bx-md"></i>
+        <input
+          type="text"
+          class="form-control border-0 shadow-none ps-1 ps-sm-2"
+          placeholder="Search..."
+          aria-label="Search..."
+          id="searchInput"
+          onkeyup="debounceSearch()"
+          style="width: 100%;"
+        />
+      </div>
+      <!-- Khu vực hiển thị kết quả tìm kiếm -->
+      <ul id="searchResults" class="list-group position-absolute w-100 mt-1" style="z-index: 1000; display: none; background-color: white; border: 1px solid #ddd; max-height: 500px; overflow-y: auto; top: 100%;"></ul>
+    </div>
+    <!-- /Search -->
+    
+    <ul class="navbar-nav flex-row align-items-center ms-auto">
+      <!-- User -->
+      <li class="nav-item navbar-dropdown dropdown-user dropdown">
+        <a
+          class="nav-link dropdown-toggle hide-arrow p-0"
+          href="javascript:void(0);"
+          data-bs-toggle="dropdown"
+        >
+          <div class="avatar avatar-online">
+            <span class="avatar-initial rounded-circle bg-label-primary">
+              <%= user.name[0] %>
+            </span>
+          </div>
+        </a>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li>
+            <a class="dropdown-item" href="#">
+              <div class="d-flex">
+                <div class="flex-shrink-0 me-3">
+                  <div class="avatar avatar-online">
+                    <span class="avatar-initial rounded-circle bg-label-primary">
+                      <%= user.name[0] %>
+                    </span>
+                  </div>
+                </div>
+                <div class="flex-grow-1">
+                  <h6 class="mb-0"><%= user.name %></h6>
+                  <small class="text-muted">
+                    <% if (user.role == 0) { %>DEV<% } else if (user.role == 1) { %>
+                    ADMIN
+                    <% } else { %>Người dùng<% } %> / IP: <%= thisIP %>
+                  </small> 
+                </div>
+              </div>
+            </a>
+          </li>
+          <li>
+            <div class="dropdown-divider my-1"></div>
+          </li>
+          <li>
+            <a class="dropdown-item" href="<%= baseUrl %>/logout">
+              <i class="bx bx-power-off bx-md me-3"></i><span>Log Out</span>
+            </a>
+          </li>
+        </ul>
+      </li>
+      <!--/ User -->
+    </ul>
+  </div>
+</nav>
+
+<script>
+  let timeout = null; // Biến lưu trữ ID timeout
+
+  function debounceSearch() {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => {
+      search(); // Gọi hàm tìm kiếm sau 1 giây
+    }, 1000); // 1000 ms = 1 giây
+  }
+
+  function search() {
+    const query = document.getElementById("searchInput").value;
+    const resultsContainer = document.getElementById("searchResults");
+
+    if (query.length > 0) {
+      fetch(`<%= baseUrl %>/search?query=${encodeURIComponent(query)}`)
+        .then(response => response.json())
+        .then(data => {
+          resultsContainer.innerHTML = '';
+          const maxResults = 99;
+
+          // Lọc kết quả từ data.apis và data.users
+          const apiResults = data.apis.slice(0, maxResults);
+
+          const userResults = data.users.slice(0, maxResults);
+
+          const ipResults = data.ips.slice(0, maxResults);
+
+          // Hiển thị kết quả API
+          if (apiResults.length > 0) {
+            apiResults.forEach(item => {
+              const resultItem = document.createElement('li');
+              resultItem.innerHTML = `<a href="<%= baseUrl %>/detail-api${item.path}" style="text-decoration: none; color: inherit;"><strong>${item.name}</strong> - ${item.description} <span class="${item.method === 'get' ? 'bg-success' : 'bg-danger'}" style="color: white; padding: 2px 5px; border-radius: 3px;">${item.method.toUpperCase()}</span></a>`;
+              resultItem.classList.add('list-group-item', 'list-group-item-action');
+              resultItem.style.cursor = 'pointer';
+
+              resultsContainer.appendChild(resultItem);
+            });
+          }
+
+          // Hiển thị kết quả người dùng
+          if (userResults.length > 0) {
+            userResults.forEach(user => {
+              const resultItem = document.createElement('li');
+              const role = user.role == 0 ? 'Dev' : user.role == 1 ? 'Admin' : 'Người dùng';
+              const banStatus = user.ban ? ' (Đã khóa)' : '';
+
+              resultItem.innerHTML = `<a href="<%= baseUrl %>/users?search=${user._id}" style="text-decoration: none; color: inherit;"><strong>${user.name}</strong> - ${user.email} (Vai trò: ${role}${banStatus})</a>`; // Thay đổi nội dung hiển thị
+              resultItem.classList.add('list-group-item', 'list-group-item-action');
+              resultItem.style.cursor = 'pointer';
+
+              resultsContainer.appendChild(resultItem);
+            });
+          }
+
+          // Hiển thị kết quả IP
+          if (ipResults.length > 0) {
+            ipResults.forEach(ip => {
+              const resultItem = document.createElement('li');
+              resultItem.innerHTML = `<a href="<%= baseUrl %>/ips?search=${ip.ip}" style="text-decoration: none; color: inherit;"><strong>${ip.ip}</strong> - <span class="${ip.banned < Date.now() ? 'bg-success' : 'bg-danger'}" style="color: white; padding: 2px 5px; border-radius: 3px;">${ip.banned < Date.now() ? 'Hoạt động' : 'Đang chặn'}</span></a>`; // Thay đổi nội dung hiển thị
+              resultItem.classList.add('list-group-item', 'list-group-item-action');
+              resultItem.style.cursor = 'pointer';
+
+              resultsContainer.appendChild(resultItem);
+            });
+          }
+
+          // Hiển thị kết quả tìm kiếm
+          resultsContainer.style.display = apiResults.length > 0 || userResults.length > 0 || ipResults.length ? 'block' : 'none';
+        })
+        .catch(error => {
+          console.error('Error:', error);
+          resultsContainer.innerHTML = `<div class="alert alert-danger">Không thể tìm kiếm.</div>`;
+        });
+    } else {
+      resultsContainer.innerHTML = '';
+      resultsContainer.style.display = 'none';
+    }
+  }
+
+  document.getElementById("searchInput").addEventListener("keyup", debounceSearch);
+
+  document.addEventListener('click', function(event) {
+    const searchInput = document.getElementById('searchInput');
+    const searchResults = document.getElementById('searchResults');
+    
+    if (!searchInput.contains(event.target) && !searchResults.contains(event.target)) {
+      searchResults.style.display = 'none';
+    }
+  });
+</script>

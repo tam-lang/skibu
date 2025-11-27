@@ -1,0 +1,245 @@
+<div class="container-fluid">
+  <h1 class="mt-4"><%= detail.name %></h1>
+
+  <!-- URL API và các nút bấm -->
+  <div class="d-flex flex-column flex-sm-row align-items-center mb-4">
+    <% if(detail.method == 'get') { %><span class="badge bg-success">GET</span
+    ><% } else { %>
+    <span class="badge bg-danger">POST</span>
+    <% } %>
+    <strong class="ms-2"><%= baseUrl %><%= detail.path %></strong>
+    <button class="btn btn-primary ms-sm-4 mt-2 mt-sm-0" id="try-button">
+      Thử ngay
+    </button>
+  </div>
+
+  <!-- Mô tả -->
+  <p><strong>Mô tả:</strong> <%- detail.description %></p>
+
+  <!-- Phần Yêu cầu -->
+  <section id="request" class="mt-4">
+    <h2>Yêu cầu</h2>
+
+    <!-- Tham số truy vấn -->
+    <h3>Tham số truy vấn</h3>
+    <div class="table-responsive">
+      <table class="table table-borderless">
+        <thead>
+          <tr>
+            <th>Tham số</th>
+            <th>Loại</th>
+            <th>Ví dụ</th>
+            <th>Bắt buộc</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>apikey</code></td>
+            <td><code>text</code></td>
+            <td>
+              <input
+                type="text"
+                class="form-control"
+                placeholder=""
+                id="apikey"
+                value="<%= user.apikey %>"
+                disabled
+              />
+            </td>
+            <td><span class="text-danger">bắt buộc</span></td>
+          </tr>
+          <% detail.usage.forEach((item) => { %>
+          <tr>
+            <td><code><%= item.name %></code></td>
+            <td><code><%= item.type %></code></td>
+            <td>
+              <input
+                type="text"
+                class="form-control"
+                placeholder="<%= item.example %>"
+                id="<%= item.name %>"
+                value="<% if(item.required){ %><%= item.example %><% } %>"
+              />
+            </td>
+            <td>
+              <span class="text-danger"
+                ><% if(item.required) { %> bắt buộc <% } else { %> tùy chọn <% }
+                %></span
+              >
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Mẫu Yêu cầu -->
+  <section id="request-samples" class="mt-4">
+    <h4>Ví dụ AJAX</h4>
+    <pre
+      class="mt-3"
+    ><code id="ajax-code" class="language-javascript"></code></pre>
+  </section>
+
+  <!-- Phản hồi -->
+  <section id="responses" class="mt-4">
+    <h3>Phản hồi</h3>
+    <pre><code id="json-code">{
+    "success": false,
+    "message": "Khóa API không hợp lệ"
+}</code></pre>
+  </section>
+</div>
+
+<style>
+  /* Định dạng cho JSON */
+  pre {
+    background-color: #f5f2f0;
+    padding: 1em;
+    border-radius: 0.5em;
+    border: 1px solid #dee2e6;
+    overflow-x: auto; /* Đảm bảo hiển thị cuộn khi nội dung quá dài */
+  }
+
+  code {
+    font-family: monospace;
+  }
+
+  /* Tô màu cho JSON */
+  .json-key {
+    color: #f10b0b;
+  }
+
+  .json-string {
+    color: #690;
+  }
+
+  .json-number {
+    color: #bd93f9;
+  }
+</style>
+<script>
+      function highlightJSON(jsonString) {
+          // Thay thế các ký tự escape và tô màu cho JSON
+          const highlighted = jsonString
+              .replace(/"(.*?)":/g, `<span class="json-key">"$1"</span>:`) // Tô màu khóa
+              .replace(/:\s*"([^"]*)"/g, `: <span class="json-string">"$1"</span>`) // Tô màu chuỗi
+              .replace(/:\s*(-?\d+(\.\d+)?)/g, `: <span class="json-number">$1</span>`); // Tô màu số
+
+          return highlighted;
+      }
+
+      // Lấy nội dung JSON từ thẻ <code>
+      const jsonCodeElement = document.getElementById('json-code');
+      const jsonString = jsonCodeElement.innerText; // Lấy nội dung
+      const highlightedJSON = highlightJSON(jsonString); // Tô màu JSON
+      jsonCodeElement.innerHTML = highlightedJSON; // Cập nhật nội dung HTML
+
+      function generateAjaxSample(url, method, usage, token) {
+          let ajaxSample;
+          const requiredParams = usage.filter(param => param.required); // Lọc các tham số bắt buộc
+
+          // Tạo đối tượng dữ liệu từ các tham số yêu cầu
+          const data = {};
+          requiredParams.forEach(param => {
+              data[param.name] = param.example; // Sử dụng ví dụ làm giá trị
+          });
+
+          if (method.toUpperCase() === 'GET') {
+              const queryString = Object.keys(data)
+                  .map(key => `${encodeURIComponent(key)}=${encodeURIComponent(data[key])}`)
+                  .join('&');
+              ajaxSample = `$.ajax({\n` +
+                  `  url: '${url}${queryString ? `?` + queryString + '&' : '?'}apikey=${token}',\n` +
+                  `  type: 'GET',\n` +
+                  `  success: function(response) {\n` +
+                  `    console.log(response);\n` +
+                  `  },\n` +
+                  `  error: function(error) {\n` +
+                  `    console.error(error);\n` +
+                  `  }\n` +
+                  `});`;
+          } else if (method.toUpperCase() === 'POST') {
+              ajaxSample = `$.ajax({\n` +
+                  `  url: '${url}?apikey=${token}',\n` +
+                  `  type: 'POST',\n` +
+                  `  data: ${JSON.stringify(data, null, 2)},\n` +
+                  `  success: function(response) {\n` +
+                  `    console.log(response);\n` +
+                  `  },\n` +
+                  `  error: function(error) {\n` +
+                  `    console.error(error);\n` +
+                  `  }\n` +
+                  `});`;
+          }
+
+          return ajaxSample.trim();
+      }
+
+
+      const ajaxCodeElement = document.getElementById('ajax-code');
+      ajaxCodeElement.innerHTML = generateAjaxSample('<%= baseUrl %><%= detail.path %>', '<%= detail.method %>', <%- JSON.stringify(detail.usage) %>, '<%= user.apikey %>');
+
+
+      document.getElementById('try-button').addEventListener('click', function() {
+      const button = this;
+      const originalText = button.innerHTML; // Lưu văn bản ban đầu của nút
+      button.innerHTML = 'Loading...'; // Hiển thị văn bản loading
+      button.disabled = true; // Vô hiệu hóa nút để tránh nhấn nhiều lần
+
+      // Gọi hàm AJAX tại đây
+      const url = '<%= baseUrl %><%= detail.path %>';
+      const method = '<%= detail.method %>';
+      const token = '<%= user.apikey %>';
+
+      // Lấy tất cả giá trị từ các ô input
+      const usage = <%- JSON.stringify(detail.usage) %>; // Lấy thông tin usage từ server
+      const data = {}; // Tạo đối tượng để lưu giá trị
+
+      usage.forEach(item => {
+          const inputElement = document.getElementById(item.name); // Lấy ô input theo id
+          if (inputElement) {
+              data[item.name] = inputElement.value; // Lưu giá trị của ô input vào đối tượng
+          }
+      });
+
+      let ajaxRequest;
+      if (method.toUpperCase() === 'GET') {
+          const queryString = Object.keys(data)
+              .map(key => `${encodeURIComponent(key)}=${encodeURIComponent(data[key])}`)
+              .join('&');
+          ajaxRequest = `${url}?${queryString}&apikey=${token}`;
+      } else if (method.toUpperCase() === 'POST') {
+          ajaxRequest = `${url}?apikey=${token}`;
+      }
+
+      // Thực hiện AJAX request
+      $.ajax({
+          url: ajaxRequest,
+          type: method.toUpperCase(),
+          data: method.toUpperCase() === 'POST' ? JSON.stringify(data) : undefined,
+          contentType: 'application/json', // Định dạng dữ liệu gửi đi
+          success: function(response) {
+              console.log(response);
+              // Lấy nội dung JSON từ thẻ <code>
+              const jsonCodeElement = document.getElementById('json-code');
+              const jsonString = JSON.stringify(response, null, 2); // Lấy nội dung
+              const highlightedJSON = highlightJSON(jsonString); // Tô màu JSON
+              jsonCodeElement.innerHTML = highlightedJSON; // Cập nhật nội dung HTML
+              // Khôi phục lại nút
+              button.innerHTML = originalText;
+              button.disabled = false;
+          },
+          error: function(error) {
+              const jsonCodeElement = document.getElementById('json-code');
+              const jsonString = JSON.stringify(error.response.data, null, 2); // Lấy nội dung
+              const highlightedJSON = highlightJSON(jsonString); // Tô màu JSON
+              jsonCodeElement.innerHTML = highlightedJSON; // Cập nhật nội dung HTML
+              // Khôi phục lại nút
+              button.innerHTML = originalText;
+              button.disabled = false;
+          }
+      });
+  });
+</script>

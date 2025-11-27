@@ -1,0 +1,104 @@
+<aside id="layout-menu" class="layout-menu menu-vertical menu bg-menu-theme">
+  <div class="app-brand demo">
+    <a href="<%= baseUrl %>/dashboard" class="app-brand-link">
+      <span class="app-brand-logo demo">
+        <img src="<%= baseUrl %>/images/favicon.png" alt="brand-logo" />
+      </span>
+      <span class="app-brand-text demo menu-text fw-bold ms-2">KAIRO</span>
+    </a>
+
+    <a
+      href="javascript:void(0);"
+      class="layout-menu-toggle menu-link text-large ms-auto d-block d-xl-none"
+    >
+      <i
+        class="bx bx-chevron-left bx-sm d-flex align-items-center justify-content-center"
+      ></i>
+    </a>
+  </div>
+
+  <div class="menu-inner-shadow"></div>
+
+  <ul class="menu-inner py-1">
+    <!-- Dashboards -->
+    <li class="menu-item <% if(path == '/dashboard'){ %>active<% } %>">
+      <a href="<%= baseUrl %>/dashboard" class="menu-link">
+        <i class="menu-icon tf-icons bx bx-home-smile"></i>
+        <div class="text-truncate" data-i18n="Dashboards">Dashboards</div>
+      </a>
+    </li>
+
+     <!-- Apps & Pages -->
+     <li class="menu-header small text-uppercase">
+      <span class="menu-header-text">Users</span>
+    </li>
+
+    <li class="menu-item <% if(path == '/edit-profile'){ %>active<% } %>">
+      <a href="<%= baseUrl %>/edit-profile" class="menu-link">
+        <i class="menu-icon tf-icons bx bx-user-check"></i>
+        <div class="text-truncate" data-i18n="Dashboards">
+          Thông tin cá nhân
+        </div>
+      </a>
+    </li>
+    <% if(user.role <= 1) { %>
+    <li class="menu-item <% if(path == '/users'){ %>active<% } %>">
+      <a href="<%= baseUrl %>/users" class="menu-link">
+        <i class="menu-icon tf-icons bx bx-user"></i>
+        <div class="text-truncate" data-i18n="Dashboards">
+          Quản lý người dùng!
+        </div>
+      </a>
+    </li>
+    <li class="menu-header small text-uppercase">
+      <span class="menu-header-text">IPs</span>
+    </li>
+    <li class="menu-item <% if(path == '/ips'){ %>active<% } %>">
+      <a href="<%= baseUrl %>/ips" class="menu-link">
+        <i class="menu-icon tf-icons bx bx-package"></i>
+        <div class="text-truncate" data-i18n="Dashboards">
+          Quản lý IPs
+        </div>
+      </a>
+    </li>
+    <% } %>
+    <!-- Apps & Pages -->
+    <li class="menu-header small text-uppercase">
+      <span class="menu-header-text">APIs</span>
+    </li>
+
+    <li class="menu-item <% if(path == '/overview'){ %>active<% } %>">
+      <a href="<%= baseUrl %>/overview" class="menu-link">
+        <i class="menu-icon tf-icons bx bx-bar-chart-alt-2"></i>
+        <div class="text-truncate" data-i18n="Dashboards">
+          Tổng quan API
+        </div>
+      </a>
+    </li>
+
+    
+    <!-- Layouts -->
+    <li class="menu-item <%= path.includes('detail-api') ? 'active open' : '' %>">
+      <a href="javascript:void(0);" class="menu-link menu-toggle">
+        <i class="menu-icon tf-icons bx bx-layout"></i>
+        <div class="text-truncate" data-i18n="Layouts">API Documentation</div>
+      </a>
+      <ul class="menu-sub">
+        <% detailApis.forEach((item, index)=>{ %>
+          <li class="menu-item <% if(path == '/detail-api' + item.path){ %>active<% } %>">
+            <a href="<%= baseUrl %>/detail-api<%= item.path %>" class="menu-link ">
+              <div class="text-truncate" data-i18n="Without menu">
+                <%= item.name %>
+              </div>
+              <% if(item.method == 'get'){ %>
+              <div class="badge rounded-pill bg-label-success text-uppercase fs-tiny ms-auto">get</div>
+              <% }else if(item.method == 'post'){ %>
+              <div class="badge rounded-pill bg-label-danger text-uppercase fs-tiny ms-auto">post</div>
+              <% } %>
+            </a>
+          </li>
+        <%}) %>
+      </ul>
+    </li>
+  </ul>
+</aside>

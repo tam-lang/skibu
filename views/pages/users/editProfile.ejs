@@ -1,0 +1,207 @@
+<div class="content-wrapper">
+  <div class="container-xxl flex-grow-1 container-p-y">
+    <div class="row">
+      <div class="col-md-12">
+        <div class="nav-align-top">
+          <ul class="nav nav-pills flex-column flex-md-row mb-6">
+            <li class="nav-item">
+              <a class="nav-link active" href="javascript:void(0);"><i class="bx bx-sm bx-user me-1_5"></i> Tài khoản</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="javascript:void(0);" onclick="openFormChangePass()"><i class="bx bx-sm bx-lock me-1_5"></i> Đổi mật khẩu</a>
+            </li>
+          </ul>
+        </div>
+        <div class="card mb-6">
+          <!-- Tài khoản -->
+          <div class="card-body">
+            <!-- Nội dung của bạn ở đây -->
+          </div>
+          <div class="card-body pt-4">
+            <form
+              id="formAccountSettings"
+              method="POST"
+              action="<%= baseUrl %>/save-profile"
+            >
+              <div class="row g-6">
+                <div class="col-md-6">
+                  <label for="firstName" class="form-label">Họ và Tên</label>
+                  <input
+                    class="form-control"
+                    type="text"
+                    id="firstName"
+                    name="name"
+                    value="<%= user.name %>"
+                    autofocus=""
+                  />
+                </div>
+                <div class="col-md-6">
+                  <label for="email" class="form-label">E-mail</label>
+                  <input
+                    class="form-control"
+                    type="email"
+                    id="email"
+                    name="email"
+                    value="<%= user.email %>"
+                    placeholder="john.doe@example.com"
+                  />
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label" for="phoneNumber"
+                    >Số Điện Thoại</label
+                  >
+                  <div class="input-group input-group-merge">
+                    <input
+                      type="text"
+                      id="phoneNumber"
+                      name="phone"
+                      class="form-control"
+                      placeholder="202 555 0111"
+                      value="<%= user.phone %>"
+                    />
+                  </div>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label" for="role">Quyền Hạn</label>
+                  <div class="input-group input-group-merge">
+                    <input
+                      type="text"
+                      id="role"
+                      class="form-control"
+                      placeholder=""
+                      value="<%= user.role == 0 ? 'Dev' : user.role == 1 ? 'Admin' : 'Người dùng' %>"
+                      disabled
+                    />
+                  </div>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label" for="apiKey">Khóa API</label>
+                  <div class="input-group input-group-merge">
+                    <input
+                      type="text"
+                      id="apiKey"
+                      class="form-control"
+                      placeholder=""
+                      value="<%= user.apikey %>"
+                      disabled
+                    />
+                    <button
+                      class="btn btn-outline-primary"
+                      type="button"
+                      id="getApiBtn"
+                    >
+                      Nhận apikey
+                    </button>
+                    
+                  </div>
+                  <script>
+                    document
+                      .getElementById("getApiBtn")
+                      .addEventListener("click", function () {
+                        const requestData = {
+                          type: "getapikey", // Dữ liệu bạn muốn gửi
+                        };
+
+                        fetch("<%= baseUrl %>/save-profile", {
+                          method: "POST",
+                          headers: {
+                            "Content-Type": "application/json", // Đặt header để gửi dữ liệu dạng JSON
+                          },
+                          body: JSON.stringify(requestData), // Chuyển đổi dữ liệu thành chuỗi JSON
+                        })
+                          .then((response) => response.json())
+                          .then((data) => {
+                            if (data.success) {
+                              document.getElementById("apiKey").value = data.data.apikey;
+                              document.getElementById("message-alert").innerHTML = `
+                                <div class="alert alert-success" role="alert">
+                                  Đã tạo khóa API mới.
+                                </div>
+                              `;
+                            } else {
+                              document.getElementById("message-alert").innerHTML = `
+                                <div class="alert alert-danger" role="alert">
+                                  ${data.message}
+                                </div>
+                              `;
+                            }
+                          })
+                          .catch((error) => {
+                            console.error("Error:", error);
+                            document.getElementById("message-alert").innerHTML = `
+                                <div class="alert alert-danger" role="alert">
+                                  ${error.message}
+                                </div>
+                              `;
+                          });
+                      });
+                  </script>
+                </div>
+
+                <div class="mt-6">
+                  <button type="submit" class="btn btn-primary me-3">
+                    Lưu Thay Đổi
+                  </button>
+                  <button type="reset" class="btn btn-outline-secondary">
+                    Hủy
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+          <!-- /Tài khoản -->
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Modal Popup Đổi Mật Khẩu -->
+<div class="modal fade" id="changePassModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Đổi mật khẩu</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="formChangePass" method="POST" action="<%= baseUrl %>/save-profile">
+          <div class="mb-3">
+            <label for="currentPassword" class="form-label">Mật khẩu hiện tại</label>
+            <input type="password" class="form-control" id="currentPassword" name="oldPassword" required />
+          </div>
+          <div class="mb-3">
+            <label for="newPassword" class="form-label">Mật khẩu mới</label>
+            <input type="password" class="form-control" id="newPassword" name="newPassword" required />
+          </div>
+          <div class="mb-3">
+            <label for="confirmPassword" class="form-label">Xác nhận mật khẩu mới</label>
+            <input type="password" class="form-control" id="confirmPassword" name="rePassword" required />
+          </div>
+          <input type="hidden" name="type" value="password" />
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="submit" form="formChangePass" class="btn btn-primary">Lưu thay đổi</button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+<style>
+  /* Đảm bảo toàn bộ trang chiếm ít nhất 100% chiều cao của viewport */
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+  }
+</style>
+
+<script>
+  function openFormChangePass() {
+    var changePassModal = new bootstrap.Modal(document.getElementById('changePassModal'));
+    changePassModal.show();
+  }
+</script>

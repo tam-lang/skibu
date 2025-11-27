@@ -1,0 +1,217 @@
+<style>
+  .authentication-wrapper {
+    display: flex;
+    justify-content: center; /* Căn giữa theo chiều ngang */
+    align-items: center; /* Căn giữa theo chiều dọc */
+    min-height: 100vh; /* Chiều cao tối thiểu bằng chiều cao của toàn bộ viewport */
+  }
+
+  .card {
+    max-width: 500px; /* Giới hạn chiều rộng tối đa của thẻ */
+    width: 100%; /* Đảm bảo thẻ không lớn hơn container */
+    margin: auto; /* Đảm bảo thẻ căn giữa theo chiều ngang */
+  }
+</style>
+
+<div class="container-xxl">
+  <div class="authentication-wrapper authentication-basic container-p-y">
+    <div class="authentication-inner">
+      <!-- Register Card -->
+      <div class="card px-sm-6 px-0" style="max-width: 500px; margin: auto">
+        <div class="card-body">
+          <!-- Logo -->
+          <div class="app-brand justify-content-center mb-6">
+            <a class="app-brand-link gap-2">
+              <span class="app-brand-logo demo">
+                <!-- Logo SVG giữ nguyên -->
+                <img src="<%= baseUrl %>/images/favicon.png" alt="brand-logo" />
+              </span>
+              <span class="app-brand-text demo text-heading fw-bold"
+                >KAIRO</span
+              >
+            </a>
+          </div>
+          <!-- /Logo -->
+          <h4 class="mb-1">Chào người mới!</h4>
+          <p class="mb-6">Vui lòng điền đủ thông tin vào các trường bên dưới!</p>
+          <div id="message-alert">
+            <% if (typeof successMessage !== 'undefined') { %>
+            <div class="alert alert-success" role="alert">
+              <%= successMessage %>
+            </div>
+            <% } %> <% if (typeof errorMessage !== 'undefined') { %>
+            <div class="alert alert-danger" role="alert">
+              <%= errorMessage %>
+            </div>
+            <% } %>
+          </div>
+          <form
+            id="formAuthentication"
+            class="mb-6"
+            method="post"
+            action="<%= baseUrl %>/signup-process"
+          >
+            <div class="mb-6">
+              <label for="username" class="form-label">Họ và tên</label>
+              <input
+                type="text"
+                required
+                class="form-control"
+                id="username"
+                name="name"
+                placeholder="Nhập họ và tên"
+              />
+            </div>
+            <div class="mb-6">
+              <label for="phone" class="form-label">Số điện thoại</label>
+              <input
+                type="tel"
+                required
+                class="form-control"
+                id="phone"
+                name="phone"
+                placeholder="Nhập số điện thoại của bạn"
+              />
+            </div>
+            <div class="mb-6 form-password-toggle">
+              <label class="form-label" for="password">Mật khẩu</label>
+              <div class="input-group input-group-merge">
+                <input
+                  type="password"
+                  required
+                  id="password"
+                  class="form-control"
+                  name="password"
+                  placeholder="············"
+                  aria-describedby="password"
+                />
+                <span class="input-group-text cursor-pointer"
+                  ><i class="bx bx-hide"></i
+                ></span>
+              </div>
+            </div>
+
+            <div class="mb-6">
+              <label class="form-label" for="email">Email</label>
+              <div class="input-group">
+                
+                <input
+                  type="email"
+                  class="form-control"
+                  placeholder="email@gmail.com"
+                  name="email"
+                  id="email"
+                  required
+                  aria-describedby=""
+                />
+                <button
+                  class="btn btn-outline-primary"
+                  type="button"
+                  id="sendCodeBtn"
+                >
+                  Nhận mã
+                </button>
+              </div>
+            </div>
+            <script>
+              document.getElementById("sendCodeBtn").addEventListener("click", function () {
+                const email = document.getElementById("email").value;
+                const messageAlert = document.getElementById("message-alert");
+                const sendCodeBtn = document.getElementById("sendCodeBtn");
+            
+                // Kiểm tra xem email có được nhập hay chưa
+                if (!email) {
+                  messageAlert.innerHTML = `
+                  <div class="alert alert-danger" role="alert">
+                    Vui lòng nhập email trước khi nhận mã xác minh.
+                  </div>`;
+                  return;
+                }
+            
+                // Bắt đầu quá trình tải (loading)
+                sendCodeBtn.disabled = true; // Vô hiệu hóa nút
+                sendCodeBtn.innerHTML = 'Đang gửi...'; // Hiển thị thông báo đang gửi
+            
+                fetch("<%= baseUrl %>/verify-email", {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json", // Định dạng dữ liệu gửi đi là JSON
+                  },
+                  body: JSON.stringify({
+                    email: email,
+                    type: "signup",
+                  }),
+                })
+                  .then((response) => response.json())
+                  .then((data) => {
+                    if (data.success) {
+                      messageAlert.innerHTML = `
+                      <div class="alert alert-success" role="alert">
+                        Mã xác minh đã được gửi đến email của bạn.
+                      </div>`;
+            
+                      // Đếm ngược 60 giây trước khi có thể bấm lại
+                      let countdown = 60;
+                      const interval = setInterval(() => {
+                        countdown--;
+                        sendCodeBtn.innerHTML = `Đợi ${countdown}s`;
+                        if (countdown === 0) {
+                          clearInterval(interval);
+                          sendCodeBtn.disabled = false; // Bật lại nút
+                          sendCodeBtn.innerHTML = 'Nhận mã'; // Khôi phục nội dung ban đầu của nút
+                        }
+                      }, 1000);
+                    } else {
+                      messageAlert.innerHTML = `
+                      <div class="alert alert-danger" role="alert">
+                        ${data.message}
+                      </div>`;
+                      sendCodeBtn.disabled = false;
+                      sendCodeBtn.innerHTML = 'Nhận mã';
+                    }
+                  })
+                  .catch((error) => {
+                    console.error("Error:", error);
+                    messageAlert.innerHTML = `
+                    <div class="alert alert-danger" role="alert">
+                      ${error.message}
+                    </div>`;
+                    sendCodeBtn.disabled = false;
+                    sendCodeBtn.innerHTML = 'Nhận mã';
+                  });
+              });
+            </script>
+            
+
+            <!-- Ô nhập mã xác minh -->
+            <div class="mb-6">
+              <label for="verificationCode" class="form-label"
+                >Mã xác minh</label
+              >
+              <input
+                type="text"
+                required
+                class="form-control"
+                id="verificationCode"
+                name="otp"
+                placeholder="Nhập mã xác minh"
+              />
+            </div>
+
+            <button class="btn btn-primary d-grid w-100" type="submit">
+              Đăng ký
+            </button>
+          </form>
+
+          <p class="text-center">
+            <span>Bạn đã có tài khoản?</span>
+            <a href="<%= baseUrl %>/login">
+              <span>Đăng nhập ngay</span>
+            </a>
+          </p>
+        </div>
+      </div>
+      <!-- Register Card -->
+    </div>
+  </div>
+</div>

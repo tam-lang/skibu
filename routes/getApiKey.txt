@@ -1,0 +1,72 @@
+const fs = require("fs");
+const path = require("path");
+
+exports.config = {
+  name: "Get Api Key",
+  method: "get",
+  role: 3,
+  description: "Lấy API Key mới, dùng addRole để thêm role và addLimit để thêm giới hạn yêu cầu.(role: 0 - Admin, 1 - Mod, 2 - User)--Lưu ý chỉ Admin mới có thể thêm role và giới hạn yêu cầu--",
+  usage: [
+    {name: 'addRole', type: 'string', required: false, example: '0'},
+    {name: 'addLimit', type: 'string', required: false, example: '1000'}
+  ],
+}
+
+exports.index = (req, res, next) => {
+  const addRole = req.query.addRole;
+  const addLimit = req.query.addLimit;
+
+  if ((addLimit || addRole) && (req.role != 0)) {
+    return res
+      .status(403)
+      .json({ success: false, message: "ApiKey không hợp lệ!" });
+  }
+  
+  if (typeof addRole !== 'undefined' && (isNaN(addRole) || addRole < 0 || addRole > 2)) {
+    return res.status(400).json({
+      success: false,
+      message: "Giá trị addRole không hợp lệ! Nó phải là số nguyên trong khoảng từ 0 đến 2."
+    });
+  }
+  
+  // Kiểm tra nếu `addLimit` tồn tại, đảm bảo nó là số nguyên và lớn hơn 0
+  if (typeof addLimit !== 'undefined' && (isNaN(addLimit) || addLimit <= 0)) {
+    return res.status(400).json({
+      success: false,
+      message: "Giá trị addLimit không hợp lệ! Nó phải là số nguyên dương."
+    });
+  }
+
+  const apiKeysPath = path.join(__dirname, '..', 'saveFolder', 'apiKeys.json');
+  let apiKeys = JSON.parse(fs.readFileSync(apiKeysPath, 'utf8'));
+  // Tạo key mới
+  const newKey = {
+    key: "HUNGDEV_" + generateRandomString(10),
+    role: parseInt(addRole) || 2,
+    reqLimit: parseInt(addLimit) || (addRole == 0 ? -1 : addRole == 1 ? 600 : 450),
+  };
+
+  // Thêm key mới vào danh sách `apiKeys`
+  apiKeys.push(newKey);
+
+  // Ghi lại vào file JSON
+  fs.writeFileSync(
+    path.join(__dirname, "..", "saveFolder", "apiKeys.json"),
+    JSON.stringify(apiKeys, null, 4),
+    "utf8"
+  );
+
+  // Trả về kết quả
+  return res.json({ success: true, data: newKey });
+
+};
+
+function generateRandomString(length) {
+  const characters =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  let result = "";
+  for (let i = 0; i < length; i++) {
+    result += characters.charAt(Math.floor(Math.random() * characters.length));
+  }
+  return result;
+}

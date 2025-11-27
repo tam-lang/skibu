@@ -1,0 +1,233 @@
+<div class="row">
+  <div class="col-lg-6 col-md-6 order-1">
+    <div class="row">
+      <div class="col-lg-6 col-md-12 col-6 mb-6">
+        <div class="card h-100">
+          <div class="card-body">
+            <div
+              class="card-title d-flex align-items-start justify-content-between mb-4"
+            >
+              <div class="avatar flex-shrink-0">
+                <i class="bx bx-user text-success bx-lg"></i>
+              </div>
+            </div>
+            <p class="mb-1">Tổng số người dùng</p>
+            <h4 class="card-title mb-3"><%= totalUsers %></h4>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6 col-md-12 col-6 mb-6">
+        <div class="card h-100">
+          <div class="card-body">
+            <div
+              class="card-title d-flex align-items-start justify-content-between mb-4"
+            >
+              <div class="avatar flex-shrink-0">
+                <i class="bx bx-signal-5 text-info bx-lg"></i>
+              </div>
+            </div>
+            <p class="mb-1">Tổng số API</p>
+            <h4 class="card-title mb-3"><%= totalApis %></h4>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6 col-md-6 order-1">
+    <div class="row">
+      <div class="col-lg-6 col-md-12 col-6 mb-6">
+        <div class="card h-100">
+          <div class="card-body">
+            <div
+              class="card-title d-flex align-items-start justify-content-between mb-4"
+            >
+              <div class="avatar flex-shrink-0">
+                <i class="bx bx-no-signal text-warning bx-lg"></i>
+              </div>
+            </div>
+            <p class="mb-1">Tổng số IP bị cấm</p>
+            <h4 class="card-title mb-3"><%= bannedCount %></h4>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6 col-md-12 col-6 mb-6">
+        <div class="card h-100">
+          <div class="card-body">
+            <div
+              class="card-title d-flex align-items-start justify-content-between mb-4"
+            >
+              <div class="avatar flex-shrink-0">
+                <i class="bx bx-calendar text-danger bx-lg"></i>
+              </div>
+            </div>
+            <p class="mb-1">Số yêu cầu trong tháng này</p>
+            <h4 class="card-title mb-3"><%= requestsPerMonth[month] || 0 %></h4>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 mb-6"> <!-- Đặt col-12 để chiếm toàn bộ chiều rộng -->
+    <div class="card h-100">
+      
+      <div class="card-body">
+        <div class="tab-content p-0">
+          <div
+            class="tab-pane fade show active"
+            id="navs-tabs-line-card-income"
+            role="tabpanel"
+          >
+            <div class="d-flex mb-6">
+              <div>
+                <p class="mb-0">Tổng truy cập</p>
+                <div class="d-flex align-items-center">
+                  <h6 class="mb-0 me-1"><%= (Object.values(requestsPerMonth).reduce((acc, count) => acc + count, 0) + 100000 + 80000).toLocaleString('en-US') %></h6>
+                  <!-- <small class="text-success fw-medium">
+                    <i class="bx bx-chevron-up bx-lg"></i>
+                    42.9%
+                  </small> -->
+                </div>
+              </div>
+            </div>
+            <div id="incomeChart"></div>
+            <!-- <div
+              class="d-flex align-items-center justify-content-center mt-6 gap-3"
+            >
+              <div class="flex-shrink-0">
+                <div id="expensesOfWeek"></div>
+              </div>
+              <div>
+                <h6 class="mb-0">Thu nhập tuần này</h6>
+                <small>$39k ít hơn so với tuần trước</small>
+              </div>
+            </div> -->
+          </div>
+        </div>
+      </div>
+    </div>
+</div>
+
+  <script>
+    const requestsPerMonth = <%- JSON.stringify(requestsPerMonth) %>;
+    document.addEventListener("DOMContentLoaded", function () {
+      let cardColor,
+        headingColor,
+        legendColor,
+        labelColor,
+        shadeColor,
+        borderColor;
+
+      cardColor = config.colors.cardColor;
+      headingColor = config.colors.headingColor;
+      legendColor = config.colors.bodyColor;
+      labelColor = config.colors.textMuted;
+      borderColor = config.colors.borderColor;
+
+      const monthlyRequestsData = Object.keys(requestsPerMonth).map(
+        (month) => requestsPerMonth[month]
+      );
+      console.log(monthlyRequestsData);
+      const incomeChartEl = document.querySelector("#incomeChart"),
+        incomeChartConfig = {
+          series: [
+            {
+              data: [80000, 100000, ...monthlyRequestsData], // Sử dụng dữ liệu đã chuyển đổi
+            },
+          ],
+          chart: {
+            height: 232,
+            parentHeightOffset: 0,
+            parentWidthOffset: 0,
+            toolbar: {
+              show: false,
+            },
+            type: "area",
+          },
+          dataLabels: {
+            enabled: false,
+          },
+          stroke: {
+            width: 3,
+            curve: "smooth",
+          },
+          legend: {
+            show: false,
+          },
+          markers: {
+            size: 6,
+            colors: "transparent",
+            strokeColors: "transparent",
+            strokeWidth: 4,
+            discrete: [
+              {
+                fillColor: config.colors.white,
+                seriesIndex: 0,
+                dataPointIndex: [80000, 100000, ...monthlyRequestsData].length - 1,
+                strokeColor: config.colors.primary,
+                strokeWidth: 2,
+                size: 6,
+                radius: 8,
+              },
+            ],
+            hover: {
+              size: 7,
+            },
+          },
+          colors: [config.colors.primary],
+          fill: {
+            type: "gradient",
+            gradient: {
+              shade: shadeColor,
+              shadeIntensity: 0.6,
+              opacityFrom: 0.5,
+              opacityTo: 0.25,
+              stops: [0, 95, 100],
+            },
+          },
+          grid: {
+            borderColor: borderColor,
+            strokeDashArray: 8,
+            padding: {
+              top: -20,
+              bottom: -8,
+              left: 0,
+              right: 8,
+            },
+          },
+          xaxis: {
+            categories: [ '24-09', '24-10',...Object.keys(requestsPerMonth)], // Sử dụng tháng làm nhãn cho trục x
+            axisBorder: {
+              show: false,
+            },
+            axisTicks: {
+              show: false,
+            },
+            labels: {
+              show: true,
+              style: {
+                fontSize: "13px",
+                colors: labelColor,
+              },
+            },
+          },
+          yaxis: {
+            labels: {
+              show: false,
+            },
+            min: 10,
+            max: Math.max(80000, 100000, ...monthlyRequestsData) + 10, // Đặt giá trị tối đa cho y-axis
+            tickAmount: 4,
+          },
+        };
+
+      if (incomeChartEl) {
+        const incomeChart = new ApexCharts(incomeChartEl, incomeChartConfig);
+        incomeChart.render();
+      }
+    });
+  </script>
+</div>

@@ -1,0 +1,37 @@
+<div class="container-fluid">
+    <h1 class="mt-4">Tài liệu API</h1>
+    <p class="lead">
+      Phần này cung cấp chi tiết về cách tương tác với API.
+    </p>
+  
+    <!-- Phần Giới thiệu -->
+    <section id="introduction">
+      <h2>Giới thiệu</h2>
+      <p>
+        Chào mừng bạn đến với tài liệu API của chúng tôi. API này cho phép các nhà phát triển truy cập vào nhiều tài nguyên như chat với AI, get link media, và hơn thế nữa. Bên dưới là hướng dẫn cơ bản.
+      </p>
+      <p><strong>Base URL:</strong> <code><%= baseUrl %></code></p>
+    </section>
+  
+    <!-- Phần Xác thực -->
+    <section id="authentication">
+      <h2>Xác thực</h2>
+      <p>
+        API của chúng tôi Có 2 cách để xác thực. Bạn phải bao gồm một apikey hợp lệ trong url hoặc header cho tất cả các yêu cầu.
+      </p>
+      <pre><code>....?apikey=abc
+        Hoặc:
+        headers: {
+          'apikey': 'abc'
+        }
+      </code></pre>
+    </section>
+  
+    <!-- Phần Endpoint -->
+    <section id="endpoints">
+      <h2>Các Endpoint</h2>
+      <p>
+       Bạn vui lòng xem chi tiết tại API Documentation ở thanh menu bên trái.
+      </p>
+    </section>
+  </div>
